@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>班级积分小乐园 🌟</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive;
+            background: #f9f3e9;
+            padding: 20px;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .student-card {
+            background: #fff9e6;
+            border: 3px solid #ffb6c1;
+            border-radius: 15px;
+            padding: 10px;
+            box-shadow: 2px 2px 5px #ddd;
+        }
+        .controls {
+            text-align: center;
+            margin: 20px;
+        }
+        button {
+            background: #87cefa;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            margin: 2px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button:hover {
+            transform: scale(1.1);
+            background: #6cb4e6;
+        }
+        input[type="text"], input[type="number"] {
+            width: 80px;
+            border: 2px solid #ffb6c1;
+            border-radius: 5px;
+            padding: 3px;
+        }
+        .header {
+            text-align: center;
+            color: #ff7f50;
+            margin-bottom: 20px;
+        }
+        .special-buttons {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 2px 2px 5px #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🌈 快乐积分乐园 🍭</h1>
+    </div>
+
+    <div class="special-buttons">
+        <button onclick="showRanking()">🏆 积分排行榜</button>
+        <button onclick="batchOperation()">👫 全班加减分</button>
+        <button onclick="redeemReward()">🎁 兑换奖励</button>
+        <button onclick="addStudent()">➕ 添加学号</button>
+    </div>
+
+    <div class="container" id="studentContainer"></div>
+
+    <script>
+        let students = JSON.parse(localStorage.getItem('students')) || [];
+
+        function init() {
+            if (students.length === 0) {
+                for (let i = 1; i <= 50; i++) {
+                    students.push({
+                        id: i,
+                        name: `同学${i}`,
+                        points: 0,
+                        coins: 0
+                    });
+                }
+            }
+            renderStudents();
+        }
+
+        function renderStudents() {
+            const container = document.getElementById('studentContainer');
+            container.innerHTML = '';
+            students.forEach(student => {
+                const card = document.createElement('div');
+                card.className = 'student-card';
+                card.innerHTML = `
+                    <div>学号：${student.id}</div>
+                    <input type="text" value="${student.name}" 
+                        onchange="updateName(${student.id}, this.value)">
+                    <div>积分：<span id="points${student.id}">${student.points}</span></div>
+                    <div>
+                        <button onclick="changePoints(${student.id}, 1)">➕</button>
+                        <button onclick="changePoints(${student.id}, -1)">➖</button>
+                    </div>
+                    <div>兑换币：<span id="coins${student.id}">${student.coins}</span></div>
+                    <button onclick="deductCoins(${student.id})">扣除兑换币</button>
+                `;
+                container.appendChild(card);
+            });
+            saveData();
+        }
+
+        function changePoints(id, delta) {
+            const student = students.find(s => s.id === id);
+            student.points += delta;
+            student.coins += delta;
+            updateDisplay(id);
+        }
+
+        function updateDisplay(id) {
+            const student = students.find(s => s.id === id);
+            document.getElementById(`points${id}`).textContent = student.points;
+            document.getElementById(`coins${id}`).textContent = student.coins;
+            saveData();
+        }
+
+        function updateName(id, newName) {
+            const student = students.find(s => s.id === id);
+            student.name = newName;
+            saveData();
+        }
+
+        function deductCoins(id) {
+            const amount = prompt('请输入要扣除的兑换币数量：');
+            if (amount && Number(amount) > 0) {
+                const student = students.find(s => s.id === id);
+                if (student.coins >= amount) {
+                    student.coins -= Number(amount);
+                    updateDisplay(id);
+                } else {
+                    alert('兑换币不足！');
+                }
+            }
+        }
+
+        function showRanking() {
+            const sorted = [...students].sort((a, b) => b.points - a.points);
+            let ranking = '🏅 积分排行榜 🏅\n\n';
+            sorted.forEach((s, i) => {
+                ranking += `${i+1}. ${s.name} (${s.points}分)\n`;
+            });
+            alert(ranking);
+        }
+
+        function batchOperation() {
+            const points = prompt('请输入要加减的分数（正数加分，负数减分）：');
+            if (points && !isNaN(points)) {
+                students.forEach(s => {
+                    s.points += Number(points);
+                    s.coins += Number(points);
+                });
+                renderStudents();
+            }
+        }
+
+        function redeemReward() {
+            const id = prompt('请输入要兑换奖励的学号：');
+            const amount = prompt('请输入要消耗的兑换币数量：');
+            if (id && amount) {
+                const student = students.find(s => s.id == id);
+                if (student) {
+                    if (student.coins >= amount) {
+                        student.coins -= Number(amount);
+                        updateDisplay(student.id);
+                        alert(`兑换成功！${student.name} 剩余兑换币：${student.coins}`);
+                    } else {
+                        alert('兑换币不足！');
+                    }
+                }
+            }
+        }
+
+        function addStudent() {
+            const newId = students.length ? Math.max(...students.map(s => s.id)) + 1 : 1;
+            students.push({
+                id: newId,
+                name: `新同学`,
+                points: 0,
+                coins: 0
+            });
+            renderStudents();
+        }
+
+        function saveData() {
+            localStorage.setItem('students', JSON.stringify(students));
+        }
+
+        init();
+    </script>
+</body>
+</html>
